@@ -56,7 +56,7 @@ Switch on **Meanwhile** and drag the sweep line. The panel shows the latest even
 
 ### Compare two moments
 
-The code draws a link between two selected events, with the gap in years and, where it applies, a line or two putting that gap in scale. **Selecting stations by clicking does not currently work in Chrome**, so you cannot reach this yet: see [known limitations](#known-limitations).
+Click two stations to draw a link between them, with the gap in years and, where it applies, a line or two putting that gap in scale.
 
 ### Search, and regions or themes
 
@@ -152,7 +152,6 @@ docs/media/         README images and video
 
 ## Known limitations
 
-- Clicking a station does not select it (checked in Chrome and Chromium), so details-on-click and comparing two entries are unavailable. Hovering and search still work. The cause is that the canvas captures the pointer on press, so the click never reaches the station.
 - On the linear time axis, the history map opens almost fully zoomed in, because one very early entry stretches the range. Use **Log axis** for the overview.
 - The cosmos map does not support pinch to zoom; on touch screens use the buttons.
 - A few history events appear twice under different packs.

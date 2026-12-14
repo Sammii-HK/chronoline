@@ -120,7 +120,6 @@ export default function StrataMap({ config, lens, setLens }: { config: StrataCon
   const onDown = (e: React.PointerEvent<HTMLDivElement>) => {
     const px = localX(e.clientX)
     drag.current = { mode: 'pan', lastX: px, startX: px, moved: false }
-    stageRef.current?.setPointerCapture(e.pointerId)
     stageRef.current?.classList.add('grabbing')
     setHover(null)
   }
@@ -132,6 +131,8 @@ export default function StrataMap({ config, lens, setLens }: { config: StrataCon
   const onMove = (e: React.PointerEvent<HTMLDivElement>) => {
     const m = drag.current
     if (!m.mode) return
+    // Released outside the stage before the drag began, so no pointerup arrived.
+    if (e.buttons === 0) return onUp(e)
     const px = localX(e.clientX)
     if (m.mode === 'shell') {
       setShellPos(clamp(posAtPx(px), loP, hiP))
@@ -139,7 +140,11 @@ export default function StrataMap({ config, lens, setLens }: { config: StrataCon
     }
     const dx = px - m.lastX
     m.lastX = px
-    if (Math.abs(px - m.startX) > 4) m.moved = true
+    if (!m.moved && Math.abs(px - m.startX) > 4) {
+      m.moved = true
+      // Capture only once it is a drag: capturing on press swallows station clicks.
+      stageRef.current?.setPointerCapture(e.pointerId)
+    }
     setView((v) => ({ k: v.k, tx: clampTx(v.tx + dx, v.k, dimsRef.current.w) }))
   }
   const onUp = (e: React.PointerEvent<HTMLDivElement>) => {

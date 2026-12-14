@@ -201,11 +201,12 @@ export default function Timeline({ events, lens, setLens }: { events: HistEvent[
   }, [zoomAbout])
 
   const pointers = useRef(new Map<number, number>())
-  const gesture = useRef<{ mode: 'pan' | 'mw' | 'pinch' | null; lastX: number; lastY: number; startX: number; moved: boolean; pinchDist: number }>({
+  const gesture = useRef<{ mode: 'pan' | 'mw' | 'pinch' | null; lastX: number; lastY: number; startX: number; startY: number; moved: boolean; pinchDist: number }>({
     mode: null,
     lastX: 0,
     lastY: 0,
     startX: 0,
+    startY: 0,
     moved: false,
     pinchDist: 0,
   })
@@ -224,12 +225,12 @@ export default function Timeline({ events, lens, setLens }: { events: HistEvent[
     const px = e.clientX - r.left
     const py = e.clientY - r.top
     pointers.current.set(e.pointerId, px)
-    stageRef.current?.setPointerCapture(e.pointerId)
     if (pointers.current.size >= 2) {
+      for (const id of pointers.current.keys()) stageRef.current?.setPointerCapture(id)
       const xs = [...pointers.current.values()]
-      gesture.current = { mode: 'pinch', lastX: px, lastY: py, startX: px, moved: true, pinchDist: Math.abs(xs[0] - xs[1]) || 1 }
+      gesture.current = { mode: 'pinch', lastX: px, lastY: py, startX: px, startY: py, moved: true, pinchDist: Math.abs(xs[0] - xs[1]) || 1 }
     } else {
-      gesture.current = { mode: 'pan', lastX: px, lastY: py, startX: px, moved: false, pinchDist: 0 }
+      gesture.current = { mode: 'pan', lastX: px, lastY: py, startX: px, startY: py, moved: false, pinchDist: 0 }
       stageRef.current?.classList.add('grabbing')
     }
     setHover(null)
@@ -238,12 +239,14 @@ export default function Timeline({ events, lens, setLens }: { events: HistEvent[
     e.stopPropagation()
     cancelAnim()
     pointers.current.set(e.pointerId, localX(e.clientX))
-    gesture.current = { mode: 'mw', lastX: 0, lastY: 0, startX: 0, moved: true, pinchDist: 0 }
+    gesture.current = { mode: 'mw', lastX: 0, lastY: 0, startX: 0, startY: 0, moved: true, pinchDist: 0 }
     stageRef.current?.setPointerCapture(e.pointerId)
   }
   const onPointerMove = (e: React.PointerEvent<HTMLDivElement>) => {
     const g = gesture.current
     if (!g.mode) return
+    // Released outside the stage before the drag began, so no pointerup arrived.
+    if (e.buttons === 0) return onPointerUp(e)
     const r = rect()
     const px = e.clientX - r.left
     const py = e.clientY - r.top
@@ -267,7 +270,11 @@ export default function Timeline({ events, lens, setLens }: { events: HistEvent[
     const dy = py - g.lastY
     g.lastX = px
     g.lastY = py
-    if (Math.abs(px - g.startX) > 4 || Math.abs(dy) > 4) g.moved = true
+    if (!g.moved && (Math.abs(px - g.startX) > 4 || Math.abs(py - g.startY) > 4)) {
+      g.moved = true
+    }
+    // Capture only once it is a drag: capturing on press swallows station clicks.
+    if (g.moved) stageRef.current?.setPointerCapture(e.pointerId)
     const vertical = spRef.current > 0.1
     setView((v) => ({
       k: v.k,
@@ -283,7 +290,7 @@ export default function Timeline({ events, lens, setLens }: { events: HistEvent[
       gesture.current.mode = null
     } else if (pointers.current.size === 1 && gesture.current.mode === 'pinch') {
       const rx = [...pointers.current.values()][0]
-      gesture.current = { mode: 'pan', lastX: rx, lastY: gesture.current.lastY, startX: rx, moved: true, pinchDist: 0 }
+      gesture.current = { mode: 'pan', lastX: rx, lastY: gesture.current.lastY, startX: rx, startY: gesture.current.lastY, moved: true, pinchDist: 0 }
     }
   }
 
